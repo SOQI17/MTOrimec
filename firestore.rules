@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Red de seguridad global (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Funciones de validación básica
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // 2. Reglas para Colección de Ingenieros
+    match /engineers/{engineerId} {
+      allow read: if true; // Lectura pública para que los portales carguen los técnicos
+      allow write: if isSignedIn(); // Escritura para usuarios autenticados
+    }
+
+    // 3. Reglas para Colección de Clientes
+    match /clients/{clientId} {
+      allow read: if true; // Lectura para visualizar visitas asignadas
+      allow write: if isSignedIn();
+    }
+
+    // 4. Reglas para Órdenes de Trabajo (Work Orders)
+    match /workOrders/{workOrderId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // 5. Reglas para Reportes Técnicos
+    match /reports/{reportId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+  }
+}
